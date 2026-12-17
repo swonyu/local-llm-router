@@ -146,10 +146,12 @@ class RouterTests(unittest.TestCase):
             ("fix this bug", "auto", "coding"),
             ("compare these ideas", "auto", "research"),
             ("summarize my notes", "auto", "long_context"),
+            ("Summarize the latest notes", "auto", "long_context"),
+            ("Summarize the latest notes", "coding", "coding"),
             ("hello", "auto", "research"),
             ("write code", "research", "research"),
         ]:
-            with self.subTest(role=role, mode=mode):
+            with self.subTest(task=task, role=role, mode=mode):
                 self.server.replies = [reply()]
                 result = self.command(task, mode)
                 path, body, auth = self.server.requests[-1]

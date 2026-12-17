@@ -6,30 +6,36 @@ The launcher and tests need Bash and Python 3.10 or newer. The Python code uses 
 
 ## Try it without a model
 
-Run this from the project root. It only calls the [classifier](router.py#L126-L140) and needs no settings file or network access.
+Run this from the project root. It only calls the [classifier](router.py#L198-L209) and needs no settings file or network access.
 
 ~~~sh
 python3 - <<'PY'
 from router import classify_task
-for task in ("Summarize my notes", "Summarize the latest notes"):
+
+for task in (
+    "Summarize the latest notes",
+    "Compare the latest notes",
+    "Summarize the latest tests",
+):
     print(task, "=>", classify_task(task))
 PY
 ~~~
 
 ~~~text
-Summarize my notes => long_context
-Summarize the latest notes => coding
+Summarize the latest notes => long_context
+Compare the latest notes => research
+Summarize the latest tests => coding
 ~~~
 
-The word `latest` contains `test`. The router checks for coding terms first, even inside another word. Pass `long_context` as the second argument to `./run.sh` to choose that role yourself.
+The router matches whole words. The letters `test` inside `latest` have no effect. In the last example, `tests` takes priority over `summarize`.
 
-For a full run with fake workers, use the [CLI tests](tests/test_router.py).
+Run the [classification tests](tests/test_classifier.py) and [CLI tests](tests/test_router.py) from the same directory.
 
 ~~~sh
 python3 -m unittest -v
 ~~~
 
-The tests create fresh settings and a temporary loopback HTTP server. They never use your configured endpoints.
+The CLI tests use fresh settings and a temporary loopback HTTP server. They check [automatic and manual routing](tests/test_router.py#L144-L163) without contacting your configured workers.
 
 ## Connect your workers
 
@@ -50,9 +56,15 @@ Use `./run.sh - long_context < notes.txt` to read a task from standard input. Th
 
 ## Routing
 
-Automatic selection checks English keywords in priority order. Coding terms such as *fix*, *code* and *test* take priority. Research terms such as *compare* come next. Terms such as *summarize* and *notes* select **long_context**. The default is **research**.
+Automatic selection checks a [list of English words](router.py#L22-L91) in priority order. **coding** comes first, then **research**, then **long_context**. If nothing matches, the router uses **research**.
 
-Choosing a role sets the first worker. Its `fallbacks` list still applies. The [retry test](tests/test_router.py#L185-L195) uses the example retry limit and simulates two failures followed by a successful reply. These lines go to standard error.
+Matching ignores case and splits words at whitespace, punctuation and underscores. The filename `test_parser.py` matches `test`. The phrase `long context` also works as `long-context` or `long_context`.
+
+The list includes `pytest`, `unittest` and `testcases`. That last entry matches `testCases` but skips `testCaseCount`. The router checks the entire task, so even a quoted word like `fix` can select **coding**. Pass a role as the second argument to `./run.sh` when you know which worker should go first.
+
+## Retries and fallbacks
+
+The selected role’s `fallbacks` list applies even when you choose it manually. The [retry test](tests/test_router.py#L187-L196) uses the example retry limit and simulates two failures followed by a successful reply. These lines go to standard error.
 
 ~~~text
 [coding] attempt 1 failed (HTTP 503)
@@ -60,9 +72,9 @@ Choosing a role sets the first worker. Its `fallbacks` list still applies. The [
 [worker=research]
 ~~~
 
-Each worker gets its own retry allowance. With one retry and two roles, [`execute`](router.py#L230-L252) can make four attempts. The router sends the task and criteria to each worker it tries. A timeout can occur after a worker has started processing a request.
+Each worker gets its own retry allowance. With one retry and two roles, [`execute`](router.py#L300-L319) can make four attempts. The router sends the task, constraints and criteria to each worker it tries. A timeout can occur after a worker has started processing a request.
 
-For [one attempt on coding tasks](tests/test_router.py#L261-L268), set `coding` inside `fallbacks` to `["coding"]` and `max_retries_per_task` to `0`. That retry setting applies to all roles.
+For [one attempt on coding tasks](tests/test_router.py#L263-L269), set `coding` inside `fallbacks` to `["coding"]` and `max_retries_per_task` to `0`. That retry setting applies to all roles.
 
 ## Configuration and privacy
 

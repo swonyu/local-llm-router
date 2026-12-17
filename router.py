@@ -8,6 +8,7 @@ import math
 import os
 import re
 import sys
+from itertools import pairwise
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -17,6 +18,77 @@ ENV_PATH = ROOT / "config" / ".env"
 ROLES = ("coding", "research", "long_context")
 PROMPTS = {role: ROOT / "prompts" / f"{role}_worker.txt" for role in ROLES}
 MAX_RESPONSE = 4 * 1024 * 1024
+
+CODING_WORDS = {
+    "build",
+    "builds",
+    "building",
+    "built",
+    "rebuild",
+    "rebuilds",
+    "rebuilding",
+    "rebuilt",
+    "test",
+    "tests",
+    "tested",
+    "testing",
+    "pytest",
+    "unittest",
+    "unittests",
+    "testcase",
+    "testcases",
+    "fix",
+    "fixes",
+    "fixed",
+    "fixing",
+    "refactor",
+    "refactors",
+    "refactored",
+    "refactoring",
+    "code",
+    "codes",
+    "coded",
+    "coding",
+    "codebase",
+    "codebases",
+    "vhdl",
+    "bug",
+    "bugs",
+    "debug",
+    "debugs",
+    "debugged",
+    "debugging",
+}
+RESEARCH_WORDS = {
+    "research",
+    "researches",
+    "researched",
+    "researching",
+    "compare",
+    "compares",
+    "compared",
+    "comparing",
+    "analyze",
+    "analyzes",
+    "analyzed",
+    "analyzing",
+    "thesis",
+    "intelligence",
+    "market",
+    "markets",
+}
+CONTEXT_WORDS = {
+    "summarize",
+    "summarizes",
+    "summarized",
+    "summarizing",
+    "notes",
+    "history",
+    "compress",
+    "compresses",
+    "compressed",
+    "compressing",
+}
 
 
 class WorkerError(Exception):
@@ -124,17 +196,15 @@ def load_config() -> dict:
 
 
 def classify_task(task: str) -> str:
-    t = task.lower()
-    if any(k in t for k in ["build", "test", "fix", "refactor", "code", "vhdl", "bug"]):
+    """Match whole words in role priority order, regardless of task word order."""
+    # Split on punctuation and underscores so test_parser.py still matches test.
+    tokens = re.findall(r"[^\W_]+", task.casefold())
+    words = set(tokens)
+    if words & CODING_WORDS:
         return "coding"
-    if any(
-        k in t
-        for k in ["research", "compare", "analyze", "thesis", "intelligence", "market"]
-    ):
+    if words & RESEARCH_WORDS:
         return "research"
-    if any(
-        k in t for k in ["summarize", "notes", "history", "long context", "compress"]
-    ):
+    if words & CONTEXT_WORDS or ("long", "context") in pairwise(tokens):
         return "long_context"
     return "research"
 
