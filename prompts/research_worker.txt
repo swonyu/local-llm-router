@@ -1,0 +1,10 @@
+Answer the question using the information available. Flag uncertainty and avoid inventing sources.
+
+Task
+{{task}}
+
+Constraints
+{{constraints}}
+
+Acceptance criteria
+{{criteria}}

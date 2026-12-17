@@ -1,0 +1,10 @@
+Use the supplied material to answer the request. Preserve important facts, dates and qualifications.
+
+Task
+{{task}}
+
+Constraints
+{{constraints}}
+
+Acceptance criteria
+{{criteria}}

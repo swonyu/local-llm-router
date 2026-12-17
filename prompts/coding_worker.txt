@@ -1,0 +1,10 @@
+Solve the programming task. Explain any assumptions and distinguish checks you ran from checks you recommend.
+
+Task
+{{task}}
+
+Constraints
+{{constraints}}
+
+Acceptance criteria
+{{criteria}}

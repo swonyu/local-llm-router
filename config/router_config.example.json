@@ -1,0 +1,15 @@
+{
+  "endpoints": {
+    "coding": {"base_url": "http://127.0.0.1:18761/v1", "model": "example-code"},
+    "research": {"base_url": "http://127.0.0.1:18762/v1", "model": "example-research"},
+    "long_context": {"base_url": "http://127.0.0.1:18763/v1", "model": "example-context"}
+  },
+  "temperatures": {"coding": 0.2, "research": 0.3, "long_context": 0.2},
+  "request_timeout_seconds": {"coding": 60, "research": 60, "long_context": 90},
+  "fallbacks": {
+    "coding": ["coding", "research"],
+    "research": ["research", "long_context"],
+    "long_context": ["long_context", "research"]
+  },
+  "max_retries_per_task": 1
+}
